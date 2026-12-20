@@ -1,0 +1,15 @@
+node_modules/
+.claude/
+.vercel/
+.edge/
+render/
+link/
+cardapio-v1/
+*.zip
+.env*
+# rascunhos e intermediários
+ferramentas/*.glb
+ferramentas/liga3d.mjs
+preview.html
+render.sh
+shot.sh
