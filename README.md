@@ -25,7 +25,8 @@ Ao importar o repositório, escolha `cardapio` em **Root Directory** e **Other**
 
 ## Adicionar o 3D a outro item
 
-1. Salve o modelo em `cardapio/3d/<id>.glb`, em metros e com a base no chão.
-2. No item, dentro de `ITENS`, acrescente `m3d:1`.
+1. Reduza o arquivo original com `ferramentas/reduz.mjs` e acerte cor e tamanho com `ferramentas/acabamento.mjs`.
+2. Salve o modelo em `cardapio/3d/<id>.glb`, em metros e com a base no chão.
+3. No item, dentro de `ITENS`, acrescente `m3d:1`.
 
 A câmera só abre em endereço HTTPS e em celulares compatíveis.
