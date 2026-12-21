@@ -56,7 +56,7 @@ main{max-width:1080px;margin:auto;padding-bottom:104px}
 .mini img{aspect-ratio:1.05;width:100%;object-fit:cover}.mini div{padding:10px 12px 13px}.mini h3{font-size:15px;line-height:1.25;margin-top:1px}
 .lst{display:grid;gap:10px;padding:0 16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
 .linha{display:flex;align-items:center;gap:14px;background:var(--c);border:1px solid #2a2927;border-radius:16px;min-height:82px;overflow:hidden;position:relative}
-.linha>img{width:88px;height:88px;object-fit:cover;align-self:stretch}
+.linha>img{width:88px;height:auto;min-height:88px;object-fit:cover;align-self:stretch}
 .linha .m{flex:1;padding:12px 0}.linha>.m:first-child{padding-left:16px}
 .linha h3{font-size:17px;line-height:1.25}.linha h3 a::after{content:"";position:absolute;inset:0}
 .linha .m p{font-size:14px;color:var(--s);margin-top:3px}.linha b{color:var(--w);font-weight:600}
@@ -256,8 +256,11 @@ $('abas').onclick=e=>{const b=e.target.closest('button');if(b){aba=+b.dataset.i;
 const desIng=()=>{$('ings').innerHTML=item.ing.map((t,i)=>`<button role="checkbox" aria-checked="${!tira.includes(i)}" data-i="${i}"><i>${ic(I.ok)}</i><span>${t}</span></button>`).join('')};
 $('ings').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,fora=tira.includes(i);tira=fora?tira.filter(t=>t!==i):[...tira,i].sort((a,b)=>a-b);b.setAttribute('aria-checked',fora)};
 $('menos').onclick=()=>{qtd--;desQtd()};$('soma').onclick=()=>{qtd++;desQtd()};
-const voltar=()=>{location.hash=ant};$('volta').onclick=voltar;
-$('add').onclick=()=>{poePed(item.id,qtd,tira.map(i=>item.ing[i].split(',')[0]));avisa('Adicionado ao pedido');voltar()};
+/* Voltar desfaz o passo, em vez de criar outro: assim o botão do celular não reabre o que já foi fechado */
+const chave=()=>location.hash.slice(1)||'inicio';let aqui=chave(),indo=0;
+const sobe=alvo=>{if(performance.now()<indo)return;indo=performance.now()+600;if(history.state?.de===alvo)history.back();else location.replace('#'+alvo)};
+const voltar=()=>sobe(ant);$('volta').onclick=voltar;
+$('add').onclick=()=>{if(performance.now()<indo)return;poePed(item.id,qtd,tira.map(i=>item.ing[i].split(',')[0]));avisa('Adicionado ao pedido');voltar()};
 const desDet=x=>{item=x;qtd=1;tira=[];aba=0;$('dF').src=`img/${x.id}.webp`;$('dF').alt=x.nome;$('dN').textContent=x.nome;$('dD').textContent=x.desc;$('dM').innerHTML=ic(I.relogio)+x.min+' minutos';
  const s=$('sal'),tem=salvos.includes(x.id);s.dataset.sv=x.id;s.classList.toggle('on',tem);s.setAttribute('aria-pressed',tem);s.setAttribute('aria-label','Salvar '+x.nome);s.innerHTML=ic(I.marca,'sv');
  $('dS').innerHTML=[[I.preco,rs(x.preco),'Preço'],[I.peso,x.peso+' g','Peso'],[I.gente,x.serve,'Pessoa'],[I.fogo,x.kcal,'Calorias']].map(([i,a,b])=>`<li>${ic(i)}<span><b>${a}</b>${b}</span></li>`).join('');desIng();desQtd();desAba();
@@ -265,13 +268,15 @@ const desDet=x=>{item=x;qtd=1;tira=[];aba=0;$('dF').src=`img/${x.id}.webp`;$('dF
 
 /* 3D e mesa: o visualizador e o modelo começam a baixar quando a pessoa entra no hambúrguer */
 let mv=null,pronto3=null;const emQuadro=(()=>{try{return self!==top}catch{return true}})();
-const carrega3=()=>pronto3??=new Promise((ok,no)=>{const e=document.createElement('script');e.src='3d/model-viewer-4.4.0-mesa4.js';e.onload=ok;e.onerror=()=>{pronto3=null;e.remove();no()};document.head.append(e)});
+const carrega3=()=>pronto3??=new Promise((ok,no)=>{const e=document.createElement('script');e.src='3d/model-viewer-4.4.0-mesa5.js';e.onload=ok;e.onerror=()=>{pronto3=null;e.remove();no()};document.head.append(e)});
+const tem3D=()=>{try{const g=document.createElement('canvas').getContext('webgl2');g?.getExtension('WEBGL_lose_context')?.loseContext();return !!g}catch{return false}};
 const pausa=ms=>new Promise(r=>setTimeout(r,ms)),glb=x=>'3d/'+x.id+'.glb',adiantou=new Set();
 const adianta3=x=>{if(adiantou.has(x.id)||navigator.connection?.saveData)return;adiantou.add(x.id);carrega3().catch(()=>{});fetch(glb(x)).then(r=>r.arrayBuffer()).catch(()=>adiantou.delete(x.id))};
 const bCam=(t,d)=>{$('camera').textContent=t;$('camera').disabled=d};
 const abre3=async()=>{const x=item;$('v3N').textContent=x.nome;$('v3').hidden=false;$('det').inert=true;document.body.style.overflow='hidden';$('v3X').focus();
  $('cena').innerHTML='<div id="carga"><span>Preparando o hambúrguer</span><i></i></div>';bCam('Carregando',true);
- const falha=()=>{const c=$('carga');if(c)c.innerHTML='<span>Não deu para carregar o 3D. Confira a internet, feche e abra de novo.</span>';bCam('Indisponível agora',true)};
+ const falha=(t='Não deu para carregar o 3D. Confira a internet, feche e abra de novo.')=>{const c=$('carga');if(c)c.innerHTML=`<span>${t}</span>`;bCam('Indisponível agora',true)};
+ if(!tem3D()){falha('Este navegador não mostra 3D. Abra o cardápio no Chrome ou no Safari do celular.');return}
  for(let n=0;;n++){try{await carrega3();break}catch{if(n>1){falha();return}await pausa(800*(n+1))}}
  if($('v3').hidden||item!==x)return;
  mv=document.createElement('model-viewer');const m=mv;
@@ -292,7 +297,7 @@ const abre3=async()=>{const x=item;$('v3N').textContent=x.nome;$('v3').hidden=fa
   if(m.canActivateAR&&!emQuadro)bCam('Abrir a câmera',false);else bCam(emQuadro?'A câmera abre no site publicado':'Abra no celular para usar a câmera',true)});
  $('cena').prepend(m)};
 const fecha3=()=>{$('v3').hidden=true;$('det').inert=false;document.body.style.overflow='';mv?.remove();mv=null;$('cena').innerHTML='';$('mesa').focus({preventScroll:true})};
-$('mesa').onclick=()=>{location.hash='mesa-'+item.id};$('v3X').onclick=()=>{location.hash=item.id};$('camera').onclick=()=>mv?.activateAR();
+$('mesa').onclick=()=>{location.hash='mesa-'+item.id};$('v3X').onclick=()=>sobe(item.id);$('camera').onclick=()=>mv?.activateAR();
 
 /* Navegação: cada tela e cada hambúrguer têm o próprio link */
 const mostra=(v,x)=>{vista=x?'det':v;$('home').hidden=!!x||!(v==='inicio'||v==='busca');$('salvos').hidden=!!x||v!=='salvos';$('pedido').hidden=!!x||v!=='pedido';$('det').hidden=!x;$('barra').hidden=!!x;
@@ -307,7 +312,8 @@ const rota=anim=>{let k=location.hash.slice(1);const em3=k.startsWith('mesa-')&&
  const id=x?x.id:era==='det'&&saiu?saiu.id:null,de=x?acha(x.id):$('dF');
  if(!anim||calmo||!document.startViewTransition||!id||!de){mostra(v,x);fim();return}
  let pa;de.style.viewTransitionName='foto';document.startViewTransition(()=>{de.style.viewTransitionName='';mostra(v,x);pa=x?$('dF'):acha(id);if(pa)pa.style.viewTransitionName='foto';fim()}).finished.finally(()=>{if(pa)pa.style.viewTransitionName=''})};
-addEventListener('hashchange',()=>rota(true));addEventListener('keydown',e=>{if(e.key==='Escape'&&vista==='det'){if(!$('v3').hidden)location.hash=item.id;else voltar()}});
+try{history.scrollRestoration='manual';if(!history.state)history.replaceState({de:null},'')}catch{}
+addEventListener('hashchange',()=>{indo=0;if(!history.state)try{history.replaceState({de:aqui},'')}catch{}aqui=chave();rota(true)});addEventListener('keydown',e=>{if(e.key==='Escape'&&vista==='det'){if(!$('v3').hidden)sobe(item.id);else voltar()}});
 desHome();rota(false);
 /* Abertura. A logo começa apagada, a chama dela acende e ilumina o resto; no fim a chama vira a janela do cardápio.
    Os contornos vêm direto de bravo-logo-principal.svg */
