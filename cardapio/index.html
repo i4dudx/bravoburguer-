@@ -265,7 +265,7 @@ const desDet=x=>{item=x;qtd=1;tira=[];aba=0;$('dF').src=`img/${x.id}.webp`;$('dF
 
 /* 3D e mesa: o visualizador e o modelo começam a baixar quando a pessoa entra no hambúrguer */
 let mv=null,pronto3=null;const emQuadro=(()=>{try{return self!==top}catch{return true}})();
-const carrega3=()=>pronto3??=new Promise((ok,no)=>{const e=document.createElement('script');e.src='3d/model-viewer-4.4.0-mesa3.js';e.onload=ok;e.onerror=()=>{pronto3=null;e.remove();no()};document.head.append(e)});
+const carrega3=()=>pronto3??=new Promise((ok,no)=>{const e=document.createElement('script');e.src='3d/model-viewer-4.4.0-mesa4.js';e.onload=ok;e.onerror=()=>{pronto3=null;e.remove();no()};document.head.append(e)});
 const pausa=ms=>new Promise(r=>setTimeout(r,ms)),glb=x=>'3d/'+x.id+'.glb',adiantou=new Set();
 const adianta3=x=>{if(adiantou.has(x.id)||navigator.connection?.saveData)return;adiantou.add(x.id);carrega3().catch(()=>{});fetch(glb(x)).then(r=>r.arrayBuffer()).catch(()=>adiantou.delete(x.id))};
 const bCam=(t,d)=>{$('camera').textContent=t;$('camera').disabled=d};
