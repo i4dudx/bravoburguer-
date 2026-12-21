@@ -261,29 +261,35 @@ $('add').onclick=()=>{poePed(item.id,qtd,tira.map(i=>item.ing[i].split(',')[0]))
 const desDet=x=>{item=x;qtd=1;tira=[];aba=0;$('dF').src=`img/${x.id}.webp`;$('dF').alt=x.nome;$('dN').textContent=x.nome;$('dD').textContent=x.desc;$('dM').innerHTML=ic(I.relogio)+x.min+' minutos';
  const s=$('sal'),tem=salvos.includes(x.id);s.dataset.sv=x.id;s.classList.toggle('on',tem);s.setAttribute('aria-pressed',tem);s.setAttribute('aria-label','Salvar '+x.nome);s.innerHTML=ic(I.marca,'sv');
  $('dS').innerHTML=[[I.preco,rs(x.preco),'Preço'],[I.peso,x.peso+' g','Peso'],[I.gente,x.serve,'Pessoa'],[I.fogo,x.kcal,'Calorias']].map(([i,a,b])=>`<li>${ic(i)}<span><b>${a}</b>${b}</span></li>`).join('');desIng();desQtd();desAba();
- const b=$('mesa');b.disabled=!x.m3d;b.classList.toggle('mesa',!!x.m3d);$('mesaT').textContent=x.m3d?'Ver em 3D e na minha mesa':'Ver na minha mesa, em breve'};
+ const b=$('mesa');b.disabled=!x.m3d;b.classList.toggle('mesa',!!x.m3d);$('mesaT').textContent=x.m3d?'Ver em 3D e na minha mesa':'Ver na minha mesa, em breve';if(x.m3d)adianta3(x)};
 
-/* 3D e mesa: o visualizador só é baixado quando alguém abre */
+/* 3D e mesa: o visualizador e o modelo começam a baixar quando a pessoa entra no hambúrguer */
 let mv=null,pronto3=null;const emQuadro=(()=>{try{return self!==top}catch{return true}})();
-const carrega3=()=>pronto3??=new Promise((ok,no)=>{const e=document.createElement('script');e.src='3d/model-viewer-4.4.0-mesa2.js';e.onload=ok;e.onerror=()=>{pronto3=null;e.remove();no()};document.head.append(e)});
+const carrega3=()=>pronto3??=new Promise((ok,no)=>{const e=document.createElement('script');e.src='3d/model-viewer-4.4.0-mesa3.js';e.onload=ok;e.onerror=()=>{pronto3=null;e.remove();no()};document.head.append(e)});
+const pausa=ms=>new Promise(r=>setTimeout(r,ms)),glb=x=>'3d/'+x.id+'.glb',adiantou=new Set();
+const adianta3=x=>{if(adiantou.has(x.id)||navigator.connection?.saveData)return;adiantou.add(x.id);carrega3().catch(()=>{});fetch(glb(x)).then(r=>r.arrayBuffer()).catch(()=>adiantou.delete(x.id))};
 const bCam=(t,d)=>{$('camera').textContent=t;$('camera').disabled=d};
 const abre3=async()=>{const x=item;$('v3N').textContent=x.nome;$('v3').hidden=false;$('det').inert=true;document.body.style.overflow='hidden';$('v3X').focus();
  $('cena').innerHTML='<div id="carga"><span>Preparando o hambúrguer</span><i></i></div>';bCam('Carregando',true);
  const falha=()=>{const c=$('carga');if(c)c.innerHTML='<span>Não deu para carregar o 3D. Confira a internet, feche e abra de novo.</span>';bCam('Indisponível agora',true)};
- try{await carrega3()}catch{falha();return}
+ for(let n=0;;n++){try{await carrega3();break}catch{if(n>1){falha();return}await pausa(800*(n+1))}}
  if($('v3').hidden||item!==x)return;
  mv=document.createElement('model-viewer');const m=mv;
- for(const[k,v]of Object.entries({src:'3d/'+x.id+'.glb',alt:x.nome+' em 3D','camera-controls':'','touch-action':'none',ar:'','ar-modes':'webxr scene-viewer quick-look','ar-scale':'fixed','ar-placement':'floor','shadow-intensity':'1.2','shadow-softness':'.8',exposure:"0.95",'camera-orbit':'0deg 76deg 105%','min-camera-orbit':'auto 20deg 70%','max-camera-orbit':'auto 92deg 160%','interaction-prompt':'none','disable-pan':''}))m.setAttribute(k,v);
+ for(const[k,v]of Object.entries({src:glb(x),alt:x.nome+' em 3D','camera-controls':'','touch-action':'none',ar:'','ar-modes':'webxr scene-viewer quick-look','ar-scale':'fixed','ar-placement':'floor','shadow-intensity':'1.2','shadow-softness':'.8',exposure:"0.95",'camera-orbit':'0deg 76deg 105%','min-camera-orbit':'auto 20deg 70%','max-camera-orbit':'auto 92deg 160%','interaction-prompt':'none','disable-pan':''}))m.setAttribute(k,v);
  if(!calmo){m.setAttribute('auto-rotate','');m.setAttribute('auto-rotate-delay','1200');m.setAttribute('rotation-per-second','18deg')}
  const esc=document.createElement('span');esc.slot='ar-button';m.append(esc);
- for(const[c,t]of[['g1','Aponte para a mesa e mova o celular devagar'],['g2','Arraste para mover. Com dois dedos, gire.'],['g4','Tamanho aproximado. Seu pedido pode variar.'],['g3','A câmera se perdeu. Procure um lugar mais claro e mova devagar.']]){const p=document.createElement('p');p.className='guia '+c;p.textContent=t;m.append(p)}
+ for(const[c,t]of[['g1','Aponte para a mesa'],['g2','Arraste para mover. Com dois dedos, gire.'],['g4','Tamanho aproximado. Seu pedido pode variar.'],['g3','A câmera se perdeu. Procure um lugar mais claro e mova devagar.']]){const p=document.createElement('p');p.className='guia '+c;p.textContent=t;m.append(p)}
  m.addEventListener('progress',e=>{const c=$('carga');if(c)c.style.setProperty('--p',e.detail.totalProgress)});
- m.addEventListener('error',falha);
+ let erros=0;m.addEventListener('error',e=>{if(m.loaded||e.detail?.type!=='loadfailure')return;if(++erros>2){falha();return}setTimeout(()=>{if(mv===m)m.src=glb(x)+'#'+erros},800*erros)});
  let espera=0;m.addEventListener('ar-status',e=>{const st=e.detail.status,g=m.querySelector('.g1');if(st==='failed')avisa('Não deu para abrir a câmera');
   clearTimeout(espera);m.classList.remove('pousou');const na=st==='session-started'||st==='object-placed';m.exposure=na?.8:.95;
-  if(st==='session-started'){g.textContent='Aponte para a mesa e mova o celular devagar';espera=setTimeout(()=>{g.textContent='Ainda procurando a mesa. Acenda a luz ou aponte para uma parte com textura.'},9000)}
+  if(st==='session-started'){g.textContent='Aponte para a mesa';espera=setTimeout(()=>{g.textContent='Incline o celular para baixo, apontando para a mesa'},3000)}
   if(st==='object-placed')espera=setTimeout(()=>m.classList.add('pousou'),6000)});
- m.addEventListener('load',()=>{$('carga')?.remove();if(m.canActivateAR&&!emQuadro)bCam('Abrir a câmera',false);else bCam(emQuadro?'A câmera abre no site publicado':'Abra no celular para usar a câmera',true)});
+ /* iPhone: o arquivo da câmera fica pronto antes do toque; gerado depois, o Safari às vezes não abre */
+ const deixaPronto=async()=>{const gera=Object.getPrototypeOf(m).prepareUSDZ.bind(m);let url=await gera();m.prepareUSDZ=async()=>{const u=url;url=null;if(!u)return gera();setTimeout(async()=>{try{url=await gera()}catch{}},3000);return u}};
+ const iphone=document.createElement('a').relList.supports?.('ar');
+ m.addEventListener('load',async()=>{$('carga')?.remove();if(m.canActivateAR&&!emQuadro&&iphone){bCam('Preparando a câmera',true);await pausa(300);try{await deixaPronto()}catch{}if(mv!==m)return}
+  if(m.canActivateAR&&!emQuadro)bCam('Abrir a câmera',false);else bCam(emQuadro?'A câmera abre no site publicado':'Abra no celular para usar a câmera',true)});
  $('cena').prepend(m)};
 const fecha3=()=>{$('v3').hidden=true;$('det').inert=false;document.body.style.overflow='';mv?.remove();mv=null;$('cena').innerHTML='';$('mesa').focus({preventScroll:true})};
 $('mesa').onclick=()=>{location.hash='mesa-'+item.id};$('v3X').onclick=()=>{location.hash=item.id};$('camera').onclick=()=>mv?.activateAR();
