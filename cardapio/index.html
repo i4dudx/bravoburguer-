@@ -121,7 +121,8 @@ footer{padding:32px 16px 0;color:var(--s);font-size:14px}
 #cena{flex:1;min-height:0;display:flex;position:relative}
 #carga{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;color:var(--s);text-align:center;padding:0 32px;pointer-events:none}#carga i{display:block;width:180px;height:4px;border-radius:2px;background:var(--l);overflow:hidden}#carga i::after{content:"";display:block;height:100%;background:var(--y);transform-origin:0 50%;transform:scaleX(var(--p,0));transition:transform .2s}
 .guia{display:none;position:absolute;left:16px;right:16px;bottom:32px;margin:auto;max-width:420px;padding:14px 18px;border-radius:18px;background:rgba(23,23,23,.88);color:var(--w);text-align:center;text-wrap:balance;pointer-events:none}
-model-viewer[ar-status="session-started"] .g1,model-viewer[ar-status="object-placed"] .g2{display:block}
+model-viewer[ar-status="session-started"] .g1,model-viewer[ar-status="object-placed"]:not(.pousou) .g2,model-viewer[ar-status="object-placed"].pousou .g4{display:block}
+.g4{bottom:20px;padding:8px 14px;width:fit-content;font-size:14px}
 model-viewer[ar-tracking="not-tracking"]:is([ar-status="session-started"],[ar-status="object-placed"]) .guia{display:none}model-viewer[ar-tracking="not-tracking"]:is([ar-status="session-started"],[ar-status="object-placed"]) .g3{display:block}
 .pe3{padding:0 16px 20px;max-width:560px;width:100%;margin:0 auto}.pe3 p{color:var(--t);text-align:center;text-wrap:balance}.pe3 .cta{margin-top:14px}.pe3 .cta:disabled{background:var(--c);color:var(--s);cursor:default}
 
@@ -264,7 +265,7 @@ const desDet=x=>{item=x;qtd=1;tira=[];aba=0;$('dF').src=`img/${x.id}.webp`;$('dF
 
 /* 3D e mesa: o visualizador só é baixado quando alguém abre */
 let mv=null,pronto3=null;const emQuadro=(()=>{try{return self!==top}catch{return true}})();
-const carrega3=()=>pronto3??=new Promise((ok,no)=>{const e=document.createElement('script');e.src='3d/model-viewer-4.4.0-mesa.js';e.onload=ok;e.onerror=()=>{pronto3=null;e.remove();no()};document.head.append(e)});
+const carrega3=()=>pronto3??=new Promise((ok,no)=>{const e=document.createElement('script');e.src='3d/model-viewer-4.4.0-mesa2.js';e.onload=ok;e.onerror=()=>{pronto3=null;e.remove();no()};document.head.append(e)});
 const bCam=(t,d)=>{$('camera').textContent=t;$('camera').disabled=d};
 const abre3=async()=>{const x=item;$('v3N').textContent=x.nome;$('v3').hidden=false;$('det').inert=true;document.body.style.overflow='hidden';$('v3X').focus();
  $('cena').innerHTML='<div id="carga"><span>Preparando o hambúrguer</span><i></i></div>';bCam('Carregando',true);
@@ -275,10 +276,13 @@ const abre3=async()=>{const x=item;$('v3N').textContent=x.nome;$('v3').hidden=fa
  for(const[k,v]of Object.entries({src:'3d/'+x.id+'.glb',alt:x.nome+' em 3D','camera-controls':'','touch-action':'none',ar:'','ar-modes':'webxr scene-viewer quick-look','ar-scale':'fixed','ar-placement':'floor','shadow-intensity':'1.2','shadow-softness':'.8',exposure:"0.95",'camera-orbit':'0deg 76deg 105%','min-camera-orbit':'auto 20deg 70%','max-camera-orbit':'auto 92deg 160%','interaction-prompt':'none','disable-pan':''}))m.setAttribute(k,v);
  if(!calmo){m.setAttribute('auto-rotate','');m.setAttribute('auto-rotate-delay','1200');m.setAttribute('rotation-per-second','18deg')}
  const esc=document.createElement('span');esc.slot='ar-button';m.append(esc);
- for(const[c,t]of[['g1','Aponte para a mesa e mova o celular devagar'],['g2','Arraste para mudar de lugar. Tamanho aproximado.'],['g3','A câmera se perdeu. Procure um lugar mais claro e mova devagar.']]){const p=document.createElement('p');p.className='guia '+c;p.textContent=t;m.append(p)}
+ for(const[c,t]of[['g1','Aponte para a mesa e mova o celular devagar'],['g2','Arraste para mover. Com dois dedos, gire.'],['g4','Tamanho aproximado. Seu pedido pode variar.'],['g3','A câmera se perdeu. Procure um lugar mais claro e mova devagar.']]){const p=document.createElement('p');p.className='guia '+c;p.textContent=t;m.append(p)}
  m.addEventListener('progress',e=>{const c=$('carga');if(c)c.style.setProperty('--p',e.detail.totalProgress)});
  m.addEventListener('error',falha);
- m.addEventListener('ar-status',e=>{if(e.detail.status==='failed')avisa('Não deu para abrir a câmera')});
+ let espera=0;m.addEventListener('ar-status',e=>{const st=e.detail.status,g=m.querySelector('.g1');if(st==='failed')avisa('Não deu para abrir a câmera');
+  clearTimeout(espera);m.classList.remove('pousou');const na=st==='session-started'||st==='object-placed';m.exposure=na?.8:.95;
+  if(st==='session-started'){g.textContent='Aponte para a mesa e mova o celular devagar';espera=setTimeout(()=>{g.textContent='Ainda procurando a mesa. Acenda a luz ou aponte para uma parte com textura.'},9000)}
+  if(st==='object-placed')espera=setTimeout(()=>m.classList.add('pousou'),6000)});
  m.addEventListener('load',()=>{$('carga')?.remove();if(m.canActivateAR&&!emQuadro)bCam('Abrir a câmera',false);else bCam(emQuadro?'A câmera abre no site publicado':'Abra no celular para usar a câmera',true)});
  $('cena').prepend(m)};
 const fecha3=()=>{$('v3').hidden=true;$('det').inert=false;document.body.style.overflow='';mv?.remove();mv=null;$('cena').innerHTML='';$('mesa').focus({preventScroll:true})};
